@@ -40,8 +40,10 @@ describe("availabilityText", () => {
 });
 
 describe("validateAvailability", () => {
-  it("requires a date for vacant properties", () => {
-    expect(validateAvailability({ occupancyStatus: "vacant", availabilityDate: "", now: NOW })).toMatch(/move-in date/i);
+  // Regression: a new vacant listing shows today in the date box while the
+  // draft stores "" — validation must not block Continue in that state.
+  it("treats an unset date on a vacant property as Available Now", () => {
+    expect(validateAvailability({ occupancyStatus: "vacant", availabilityDate: "", now: NOW })).toBeNull();
   });
 
   it("rejects past move-in dates", () => {

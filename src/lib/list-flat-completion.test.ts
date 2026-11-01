@@ -1,5 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { emptyDraft, sectionStatuses, restoreFlatDraft } from "./list-flat";
+import { emptyDraft, sectionStatuses, restoreFlatDraft, stepSchemas } from "./list-flat";
+
+describe("availability does not block the property step", () => {
+  // Regression: a new vacant listing shows today in the date box while the
+  // draft stores "" — Continue must not fail with "Pick the move-in date".
+  it("accepts the default vacant draft with no saved date", () => {
+    const result = stepSchemas[1]?.safeParse(emptyDraft);
+    const availabilityIssues = result?.success === false
+      ? result.error.issues.filter((issue) => String(issue.path[0]) === "available_from_date")
+      : [];
+    expect(availabilityIssues).toHaveLength(0);
+  });
+
+  it("accepts a restored legacy Immediate draft with no saved date", () => {
+    const restored = restoreFlatDraft(
+      { availability_status: "available", available_from: "Immediate" } as never,
+      1,
+    );
+    expect(restored.available_from_date).toBe("");
+    expect(restored.occupancy_status).toBe("vacant");
+    const result = stepSchemas[1]?.safeParse(restored);
+    const availabilityIssues = result?.success === false
+      ? result.error.issues.filter((issue) => String(issue.path[0]) === "available_from_date")
+      : [];
+    expect(availabilityIssues).toHaveLength(0);
+  });
+});
 
 describe("listing section completion", () => {
   it("does not complete pricing from preset values", () => {

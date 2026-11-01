@@ -82,7 +82,10 @@ export function occupancyBadgeLabel(status: OccupancyStatus): string {
 export function validateAvailability(input: AvailabilityInput): string | null {
   const now = input.now ?? new Date();
   if (input.occupancyStatus === "vacant") {
-    if (!input.availabilityDate) return "Pick the move-in date (today or later)";
+    // An unset date means "Available Now" — the wizard shows today in the date
+    // box for a new vacant listing, and publishing maps empty to "Immediate",
+    // so validation must agree with that display instead of blocking Continue.
+    if (!input.availabilityDate) return null;
     if (!isValidFutureOrToday(input.availabilityDate, now)) return "Move-in date cannot be in the past";
     return null;
   }
