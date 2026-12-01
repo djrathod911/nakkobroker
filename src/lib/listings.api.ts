@@ -116,6 +116,15 @@ export async function fetchListings(): Promise<Listing[]> {
   return (data as unknown as DbListingRow[]).map(toListing);
 }
 
+export async function loadHomepageListings(load: () => Promise<Listing[]>) {
+  try {
+    return { listings: await load(), unavailable: false };
+  } catch (error) {
+    console.warn("Homepage listings could not be loaded; showing the retry state.", error);
+    return { listings: [], unavailable: true };
+  }
+}
+
 export interface ListingDetail extends Listing {
   photoPaths: string[];
   ownerId: string | null;

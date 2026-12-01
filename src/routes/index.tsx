@@ -1,6 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useNavigate,
+  useRouter,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -46,7 +52,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { formatRent } from "@/data/listings";
-import { fetchLifecycleRules, fetchListings, fetchMyVotedIds, toggleVote } from "@/lib/listings.api";
+import {
+  fetchLifecycleRules,
+  fetchListings,
+  fetchMyVotedIds,
+  loadHomepageListings,
+  toggleVote,
+} from "@/lib/listings.api";
 import { matchesListing } from "@/lib/listing-filters";
 import { rankListings } from "@/lib/relevance";
 import { fetchSavedListingIds } from "@/lib/saved.api";
@@ -73,6 +85,43 @@ const TITLE = "NakkoBroker | Find a Flat. Find a Flatmate. Zero Brokerage.";
 const DESCRIPTION =
   "Find a flat, private room or flatmate in Hyderabad, Bengaluru, Chennai, Pune and Vizag. Split the rent and connect directly with zero brokerage.";
 
+function HomeRouteError({ reset }: ErrorComponentProps) {
+  const router = useRouter();
+
+  return (
+    <main className="grid min-h-screen place-items-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-xl font-semibold text-foreground">Search could not load</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The page ran into a problem. Please try again.
+        </p>
+        <Button
+          className="mt-4"
+          onClick={() => {
+            void router.invalidate();
+            reset();
+          }}
+        >
+          Try again
+        </Button>
+      </div>
+    </main>
+  );
+}
+
+function HomeNotFound() {
+  return (
+    <main className="grid min-h-screen place-items-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-xl font-semibold text-foreground">This page could not be found</h1>
+        <Button asChild className="mt-4">
+          <Link to="/">Back to search</Link>
+        </Button>
+      </div>
+    </main>
+  );
+}
+
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { city?: string } =>
     typeof search["city"] === "string" ? { city: search["city"] } : {},
@@ -80,7 +129,13 @@ export const Route = createFileRoute("/")({
   // — eliminates the client waterfall (server renders → sends HTML → browser hydrates
   // with data already in the QueryClient cache).
   loader: ({ context: { queryClient } }) =>
-    queryClient.ensureQueryData({ queryKey: ["listings"], queryFn: fetchListings }),
+    loadHomepageListings(() =>
+      queryClient.ensureQueryData({
+        queryKey: ["listings"],
+        queryFn: fetchListings,
+        retry: 0,
+      }),
+    ),
   head: () => ({
     meta: [
       { title: TITLE },
@@ -95,11 +150,13 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: "https://nakkobroker.com/" }],
   }),
+  errorComponent: HomeRouteError,
+  notFoundComponent: HomeNotFound,
   component: Discover,
 });
 
 function Discover() {
-  const initialListings = Route.useLoaderData();
+  const loaderData = Route.useLoaderData();
   const search = Route.useSearch();
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Filters>(() =>
@@ -120,14 +177,19 @@ function Discover() {
     data: queriedListings,
     isLoading,
     isError,
+    isFetching,
     refetch,
   } = useQuery({
     queryKey: ["listings"],
     queryFn: fetchListings,
-    initialData: initialListings,
+    retry: 1,
+    initialData: loaderData.unavailable ? undefined : loaderData.listings,
   });
-  const allListings = queriedListings ?? initialListings;
+  const allListings = queriedListings ?? loaderData.listings;
   const isInitialLoading = isLoading && allListings.length === 0;
+  const listingsUnavailable =
+    isError ||
+    (loaderData.unavailable && queriedListings === undefined && !isLoading && !isFetching);
 
   const { data: votedIds = [] } = useQuery({
     queryKey: ["my-votes", user?.id],
@@ -536,12 +598,18 @@ function Discover() {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold tracking-tight">
-                  {isInitialLoading
+                  {listingsUnavailable
+                    ? `Listings temporarily unavailable in ${filters.city}`
+                    : isInitialLoading
                     ? `Finding homes in ${filters.city}…`
                     : `${results.length} zero-brokerage ${results.length === 1 ? "home" : "homes"} in ${filters.city}`}
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  {avgRent ? `Average ${formatRent(avgRent)}/month in this view` : "Adjust filters to see homes"}
+                  {listingsUnavailable
+                    ? "The listings service could not be reached. Try again shortly."
+                    : avgRent
+                      ? `Average ${formatRent(avgRent)}/month in this view`
+                      : "Adjust filters to see homes"}
                 </p>
               </div>
               <button
@@ -623,7 +691,7 @@ function Discover() {
                   <div key={i} className="h-32 animate-pulse rounded-2xl border border-border bg-secondary/40" />
                 ))}
               </div>
-            ) : isError ? (
+            ) : listingsUnavailable ? (
               <div className="grid h-full place-items-center px-6 text-center">
                 <div>
                   <p className="text-sm font-medium">We couldn't load listings</p>
