@@ -1,7 +1,7 @@
 import { SharedAccommodationDetails } from "@/components/listings/SharedAccommodationDetails";
 import { AskOwnerButton } from "@/components/listings/AskOwnerButton";
 import { accommodationTypes, isShared } from "@/lib/accommodation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -26,9 +26,9 @@ import { availabilityLabel, availabilityStatusLabel, formatRent } from "@/data/l
 import { isStale } from "@/lib/relevance";
 import {
   fetchContactPhone,
+  fetchListingPhotoBlobs,
   fetchListingById,
   fetchMyVotedIds,
-  signedPhotoUrls,
   toggleVote,
 } from "@/lib/listings.api";
 import { useAuth } from "@/hooks/useAuth";
@@ -125,12 +125,20 @@ function ListingDetailPage() {
     queryFn: () => fetchListingById(id),
   });
 
-  // Photos are only shared with signed-in people, so scammers can't scrape them.
-  const { data: photos = [] } = useQuery({
+  // Each image request rechecks the signed-in viewer against current listing visibility.
+  const photoBlobs = useQuery({
     queryKey: ["listing-photos", id, listing?.photoPaths, user?.id],
-    queryFn: () => signedPhotoUrls(listing?.photoPaths ?? []),
+    queryFn: () => fetchListingPhotoBlobs(listing?.photoPaths ?? []),
     enabled: !!user && !!listing?.photoPaths.length,
   });
+  const [photos, setPhotos] = useState<string[]>([]);
+  useEffect(() => {
+    const urls = (photoBlobs.data ?? [])
+      .filter((blob): blob is Blob => blob !== null)
+      .map((blob) => URL.createObjectURL(blob));
+    setPhotos(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [photoBlobs.data]);
   const photosHidden = !user && !!listing?.photoPaths.length;
 
   const { data: votedIds = [] } = useQuery({
@@ -309,6 +317,15 @@ function ListingDetailPage() {
                 Sign in to see {listing.photoPaths.length} photo
                 {listing.photoPaths.length === 1 ? "" : "s"}
               </Link>
+            </div>
+          ) : photoBlobs.isError || photoBlobs.data?.some((blob) => blob === null) ? (
+            <div className="glass flex h-40 flex-col items-center justify-center gap-2 rounded-2xl px-6 text-center text-sm text-muted-foreground">
+              <ImageOff className="size-4" aria-hidden />
+              <p>Photos are no longer available for this listing.</p>
+            </div>
+          ) : photoBlobs.isLoading && listing.photoPaths.length > 0 ? (
+            <div className="glass flex h-40 items-center justify-center gap-2 rounded-2xl text-sm text-muted-foreground">
+              <ImageOff className="size-4" aria-hidden /> Loading photos…
             </div>
           ) : (
             <div className="glass flex h-40 items-center justify-center gap-2 rounded-2xl text-sm text-muted-foreground">

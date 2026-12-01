@@ -16,7 +16,7 @@ import { PinPicker } from "@/components/list-flat/PinPicker";
 import { CITIES, AMENITIES, FURNISHING, PARKING } from "@/lib/list-flat";
 import { defaultAreaFor } from "@/lib/cities";
 import { movedListingPin } from "@/lib/listing-location";
-import { signedPhotoUrls } from "@/lib/listings.api";
+import { fetchListingPhotoBlobs } from "@/lib/listings.api";
 import {
   accommodationProperties,
   loadAccommodation,
@@ -96,6 +96,7 @@ export function AccommodationWizard({
   const [published, setPublished] = useState(false);
   const [error, setError] = useState("");
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [photosLoading, setPhotosLoading] = useState(false);
   const edit = useQuery({
     queryKey: ["edit-accommodation", editId],
     queryFn: () => loadAccommodation(editId ?? ""),
@@ -111,11 +112,21 @@ export function AccommodationWizard({
   }, [edit.data]);
   useEffect(() => {
     let alive = true;
-    signedPhotoUrls(draft.photos).then((urls) => {
-      if (alive) setPhotoUrls(urls);
-    });
+    const urls: string[] = [];
+    setPhotosLoading(draft.photos.length > 0);
+    void fetchListingPhotoBlobs(draft.photos)
+      .then((blobs) => {
+        if (!alive) return;
+        const next = blobs.map((blob) => (blob ? URL.createObjectURL(blob) : ""));
+        urls.push(...next.filter(Boolean));
+        setPhotoUrls(next);
+      })
+      .finally(() => {
+        if (alive) setPhotosLoading(false);
+      });
     return () => {
       alive = false;
+      urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [draft.photos]);
   const steps =
@@ -321,11 +332,17 @@ export function AccommodationWizard({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {draft.photos.map((path, i) => (
           <div key={path} className="relative">
-            <img
-              src={photoUrls[i]}
-              alt={draft.details.photo_labels?.[i] ?? "Accommodation"}
-              className="aspect-[4/3] w-full rounded-lg object-cover"
-            />
+            {photoUrls[i] ? (
+              <img
+                src={photoUrls[i]}
+                alt={draft.details.photo_labels?.[i] ?? "Accommodation"}
+                className="aspect-[4/3] w-full rounded-lg object-cover"
+              />
+            ) : (
+              <div className="grid aspect-[4/3] place-items-center rounded-lg bg-secondary text-xs text-muted-foreground">
+                {photosLoading ? "Loading photo…" : "Photo unavailable"}
+              </div>
+            )}
             <span className="text-xs text-muted-foreground">
               {draft.details.photo_labels?.[i] ?? "Room"}
             </span>

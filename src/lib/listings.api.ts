@@ -155,10 +155,24 @@ export async function fetchContactPhone(id: string): Promise<string | null> {
 }
 
 
-export async function signedPhotoUrls(paths: string[]): Promise<string[]> {
+export async function fetchListingPhotoBlobs(paths: string[]): Promise<Array<Blob | null>> {
   if (!paths.length) return [];
-  const { data } = await supabase.storage.from("listing-photos").createSignedUrls(paths, 3600);
-  return (data ?? []).map((d) => d.signedUrl).filter((u): u is string => !!u);
+  const { data, error } = await supabase.auth.getSession();
+  const session = data.session;
+  if (error || !session) return paths.map(() => null);
+
+  return Promise.all(
+    paths.map(async (path) => {
+      try {
+        const response = await fetch(`/api/listing-photo?path=${encodeURIComponent(path)}`, {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        return response.ok ? await response.blob() : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
 }
 
 export async function fetchMyVotedIds(userId: string): Promise<string[]> {
@@ -251,11 +265,6 @@ export async function createListing(
     throw error;
   }
   return data.id as string;
-}
-
-export async function signedPhotoUrl(path: string) {
-  const { data } = await supabase.storage.from("listing-photos").createSignedUrl(path, 3600);
-  return data?.signedUrl ?? null;
 }
 
 export async function fetchVerifiedPhones(userId: string): Promise<string[]> {

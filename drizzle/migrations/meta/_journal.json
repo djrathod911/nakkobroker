@@ -155,6 +155,13 @@
       "when": 1796087949141,
       "tag": "0021_secure_rent_reputation_and_profile_points",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796088423021,
+      "tag": "0022_disable_direct_listing_photo_reads",
+      "breakpoints": true
     }
   ]
 }

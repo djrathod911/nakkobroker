@@ -27,6 +27,7 @@ import { Route as AuthenticatedMoveInRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedRentRouteImport } from './routes/_authenticated/rent'
 import { Route as AuthenticatedSpotABoardRouteImport } from './routes/_authenticated/spot-a-board'
+import { Route as ApiListingPhotoRouteImport } from './routes/api/listing-photo'
 import { Route as ListingIdRouteImport } from './routes/listing.$id'
 import { Route as RentalsCityRouteImport } from './routes/rentals.$city'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
@@ -129,6 +130,11 @@ const AuthenticatedSpotABoardRoute = AuthenticatedSpotABoardRouteImport.update({
   path: '/spot-a-board',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiListingPhotoRoute = ApiListingPhotoRouteImport.update({
+  id: '/api/listing-photo',
+  path: '/api/listing-photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ListingIdRoute = ListingIdRouteImport.update({
   id: '/listing/$id',
   path: '/listing/$id',
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/rent': typeof AuthenticatedRentRoute
   '/spot-a-board': typeof AuthenticatedSpotABoardRoute
+  '/api/listing-photo': typeof ApiListingPhotoRoute
   '/listing/$id': typeof ListingIdRoute
   '/rentals/$city': typeof RentalsCityRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/rent': typeof AuthenticatedRentRoute
   '/spot-a-board': typeof AuthenticatedSpotABoardRoute
+  '/api/listing-photo': typeof ApiListingPhotoRoute
   '/listing/$id': typeof ListingIdRoute
   '/rentals/$city': typeof RentalsCityRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/rent': typeof AuthenticatedRentRoute
   '/_authenticated/spot-a-board': typeof AuthenticatedSpotABoardRoute
+  '/api/listing-photo': typeof ApiListingPhotoRoute
   '/listing/$id': typeof ListingIdRoute
   '/rentals/$city': typeof RentalsCityRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/rent'
     | '/spot-a-board'
+    | '/api/listing-photo'
     | '/listing/$id'
     | '/rentals/$city'
     | '/.lovable/oauth/consent'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/rent'
     | '/spot-a-board'
+    | '/api/listing-photo'
     | '/listing/$id'
     | '/rentals/$city'
     | '/.lovable/oauth/consent'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/rent'
     | '/_authenticated/spot-a-board'
+    | '/api/listing-photo'
     | '/listing/$id'
     | '/rentals/$city'
     | '/.lovable/oauth/consent'
@@ -351,6 +363,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ApiListingPhotoRoute: typeof ApiListingPhotoRoute
   ListingIdRoute: typeof ListingIdRoute
   RentalsCityRoute: typeof RentalsCityRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
@@ -487,6 +500,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSpotABoardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/listing-photo': {
+      id: '/api/listing-photo'
+      path: '/api/listing-photo'
+      fullPath: '/api/listing-photo'
+      preLoaderRoute: typeof ApiListingPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/listing/$id': {
       id: '/listing/$id'
       path: '/listing/$id'
@@ -587,6 +607,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ApiListingPhotoRoute: ApiListingPhotoRoute,
   ListingIdRoute: ListingIdRoute,
   RentalsCityRoute: RentalsCityRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
