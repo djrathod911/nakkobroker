@@ -24,7 +24,7 @@ import {
   nextDue,
   receiptUrl,
   recentDueMonths,
-  wouldBeOnTime,
+  wasLoggedOnTime,
   type RentPayment,
 } from "@/lib/rent.api";
 
@@ -302,7 +302,7 @@ function PaymentRow({ p, asOwner, onChange }: { p: RentPayment; asOwner?: boolea
         <div className="min-w-0">
           <p className="text-sm font-semibold">{monthLabel(p.month)} · ₹{p.amount.toLocaleString("en-IN")}</p>
           <p className="text-xs text-muted-foreground">
-            {p.listingTitle} · paid {new Date(p.paid_on + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+            {p.listingTitle} · reported paid {dayLabel(p.paid_on)} · submitted {dayLabel(p.created_at.slice(0, 10))}
             {p.note ? ` · ${p.note}` : ""}
           </p>
         </div>
@@ -330,14 +330,14 @@ function PaymentRow({ p, asOwner, onChange }: { p: RentPayment; asOwner?: boolea
         )}
         {asOwner && (
           <>
-            <Button size="sm" className="rounded-xl bg-brand text-brand-foreground hover:bg-brand/90" disabled={act.isPending} onClick={() => act.mutate(wouldBeOnTime(p.month, p.paid_on) ? "on_time" : "late")}>
+            <Button size="sm" className="rounded-xl bg-brand text-brand-foreground hover:bg-brand/90" disabled={act.isPending} onClick={() => act.mutate(wasLoggedOnTime(p.month, p.created_at) ? "on_time" : "late")}>
               Mark received
             </Button>
             <Button size="sm" variant="ghost" className="rounded-xl" disabled={act.isPending} onClick={() => act.mutate("rejected")}>
               Not received
             </Button>
             <span className="self-center text-[11px] text-muted-foreground">
-              Due {dayLabel(dueDateOf(p.month))} · {wouldBeOnTime(p.month, p.paid_on) ? "counts as on time" : "counts as late"}
+              Due {dayLabel(dueDateOf(p.month))} · {wasLoggedOnTime(p.month, p.created_at) ? "submitted on time" : "submitted late"}
             </span>
           </>
         )}

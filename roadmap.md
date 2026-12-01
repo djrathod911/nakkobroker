@@ -1,3 +1,8 @@
+# Selected security findings
+- [x] Make rent reputation depend on a server-recorded payment submission date, not tenant-entered dates.
+- [x] Preserve database protection against direct changes to profile contribution points.
+- [ ] Stop previously issued photo links from serving images after a listing is hidden; awaiting approval for the access-flow change.
+
 # Optional phone verification launch
 - [x] Remove unavailable SMS actions, preserve email-code signup, and keep contact numbers honestly labelled.
 - [x] Reject all four SMS endpoints before privileged access; 51 tests pass, signup validation and signed-in publication/readback verified, temporary listing removed and original cloud draft restored.

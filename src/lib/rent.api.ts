@@ -103,6 +103,11 @@ export function wouldBeOnTime(monthIso: string, paidOn: string) {
   return paidOn <= dueDateOf(monthIso);
 }
 
+/** Reputation uses the server-recorded submission date, never the tenant-entered date. */
+export function wasLoggedOnTime(monthIso: string, createdAt: string) {
+  return createdAt.slice(0, 10) <= dueDateOf(monthIso);
+}
+
 function ymd(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
