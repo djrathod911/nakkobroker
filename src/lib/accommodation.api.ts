@@ -1,5 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
+  rotateListingPhotoPathsFn,
+  unlistListingWithPhotoRotationFn,
+} from "@/lib/listing-photo-management.functions";
+import { mapListingPhotoPaths } from "@/lib/listing-photo-rotation";
+import {
   emptySharedDraft,
   sharedDraftSchema,
   type SharedDraft,
@@ -13,6 +18,19 @@ export async function saveAccommodation(
   id?: string,
 ) {
   if (status === "published") sharedDraftSchema.parse(draft);
+  let photos = draft.photos;
+  if (id && status === "draft") {
+    const { data: current, error: currentError } = await supabase
+      .from("listings")
+      .select("status")
+      .eq("id", id)
+      .maybeSingle();
+    if (currentError) throw currentError;
+    if (current?.status === "published") {
+      const { photoPathMap } = await rotateListingPhotoPathsFn({ data: { listingId: id } });
+      photos = mapListingPhotoPaths(draft.photos, photoPathMap);
+    }
+  }
   const { data, error } = await supabase.rpc("save_accommodation", {
     ...(id ? { _id: id } : {}),
     _listing: {
@@ -29,7 +47,7 @@ export async function saveAccommodation(
       maintenance: draft.maintenance,
       description: draft.description,
       amenities: draft.amenities,
-      photos: draft.photos,
+      photos,
       lng: draft.lng,
       lat: draft.lat,
       listing_category: draft.category,
@@ -125,6 +143,20 @@ export async function setAccommodationState(
   id: string,
   patch: { status?: string; availability_status?: string; available_from_date?: string | null },
 ) {
-  const { error } = await supabase.from("listings").update(patch).eq("id", id);
+  const { status, ...statePatch } = patch;
+  if (status === "delisted") {
+    await unlistListingWithPhotoRotationFn({ data: { listingId: id } });
+    if (Object.keys(statePatch).length === 0) return;
+    const { error } = await supabase.from("listings").update(statePatch).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+
+  const updatePatch = status === "published"
+    ? { ...statePatch, status, map_visible: true }
+    : status
+      ? { ...statePatch, status }
+      : statePatch;
+  const { error } = await supabase.from("listings").update(updatePatch).eq("id", id);
   if (error) throw error;
 }

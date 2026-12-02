@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getListingContactPhone } from "./listing-contact.functions";
 import { confirmListingFreshnessFn } from "./lifecycle.functions";
+import { deleteListingWithPhotoRevocationFn } from "./listing-photo-management.functions";
 import { DEFAULT_RULE, type LifecycleRule } from "./relevance";
 import type { AvailabilityStatus, Furnishing, Listing, Tenant } from "@/data/listings";
 
@@ -45,6 +46,7 @@ export interface DbListingRow {
   lat: number;
   source: string;
   votes: number;
+  status: string;
   created_at: string;
   last_confirmed_at: string;
   lifecycle_state: string;
@@ -52,7 +54,7 @@ export interface DbListingRow {
 
 // contact_phone is intentionally excluded: it is not readable by signed-out visitors.
 export const PUBLIC_COLUMNS =
-  "listing_category,accommodation_type,creator_relationship,shared_details,property_group_id,id,owner_id,title,city,house_type,description,bathrooms,balconies,floor,total_floors,parking,facing,area,bhk,rent,deposit,maintenance,negotiable,furnishing,tenant,owner_verified,community_verified,suspicious_price,metro_km,it_corridor_km,sqft,available_from,availability_status,available_from_date,map_visible,amenities,photos,lng,lat,source,votes,created_at,last_confirmed_at,lifecycle_state";
+  "listing_category,accommodation_type,creator_relationship,shared_details,property_group_id,id,owner_id,title,city,house_type,description,bathrooms,balconies,floor,total_floors,parking,facing,area,bhk,rent,deposit,maintenance,negotiable,furnishing,tenant,owner_verified,community_verified,suspicious_price,metro_km,it_corridor_km,sqft,available_from,availability_status,available_from_date,map_visible,amenities,photos,lng,lat,source,votes,status,created_at,last_confirmed_at,lifecycle_state";
 
 const daysAgo = (iso: string) =>
   Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000));
@@ -128,6 +130,7 @@ export async function loadHomepageListings(load: () => Promise<Listing[]>) {
 export interface ListingDetail extends Listing {
   photoPaths: string[];
   ownerId: string | null;
+  status: string;
 }
 
 export async function fetchListingById(id: string): Promise<ListingDetail | null> {
@@ -143,6 +146,7 @@ export async function fetchListingById(id: string): Promise<ListingDetail | null
     ...toListing(row),
     photoPaths: row.photos ?? [],
     ownerId: row.owner_id,
+    status: row.status,
   };
 }
 
@@ -309,9 +313,8 @@ export async function fetchMyListings(userId: string): Promise<MyListingRow[]> {
   return (data ?? []) as MyListingRow[];
 }
 
-export async function deleteListing(id: string, userId: string) {
-  const { error } = await supabase.from("listings").delete().eq("id", id).eq("owner_id", userId);
-  if (error) throw error;
+export async function deleteListing(id: string) {
+  await deleteListingWithPhotoRevocationFn({ data: { listingId: id } });
 }
 
 export interface OwnerProfile {

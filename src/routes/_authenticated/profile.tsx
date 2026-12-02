@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ArrowLeft, BadgeCheck, Building2, CalendarClock, IndianRupee, Loader2, LogOut, MessageCircle, Phone, ShieldCheck, ThumbsUp, Trash2, Plus, Wrench } from "lucide-react";
 import { setAccommodationState } from "@/lib/accommodation.api";
@@ -17,6 +18,8 @@ import {
   type MyListingRow,
 } from "@/lib/listings.api";
 import { HOUSE_TYPES } from "@/lib/list-flat";
+import { needsListingPhotoRotation } from "@/lib/listing-photo-rotation";
+import { rotateMyHiddenListingPhotosFn } from "@/lib/listing-photo-management.functions";
 import { availabilityText, isValidFutureOrToday, todayISO } from "@/lib/availability";
 import { CITIES } from "@/lib/cities";
 import { Button } from "@/components/ui/button";
@@ -84,6 +87,8 @@ function ProfilePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const rotateHiddenPhotos = useServerFn(rotateMyHiddenListingPhotosFn);
+  const photoRotationAttemptedFor = useRef<string | null>(null);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -108,6 +113,27 @@ function ProfilePage() {
   useEffect(() => {
     if (profile.data?.display_name) setName(profile.data.display_name);
   }, [profile.data?.display_name]);
+
+  useEffect(() => {
+    if (!user || !listings.data || photoRotationAttemptedFor.current === user.id) return;
+    const hasLegacyHiddenPhotos = listings.data.some(
+      (row) => row.status !== "published" && row.photos.some(needsListingPhotoRotation),
+    );
+    if (!hasLegacyHiddenPhotos) return;
+
+    photoRotationAttemptedFor.current = user.id;
+    void rotateHiddenPhotos({ data: {} })
+      .then(async ({ rotatedCount }) => {
+        if (!rotatedCount) return;
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["my-listings", user.id] }),
+          queryClient.invalidateQueries({ queryKey: ["listings"] }),
+        ]);
+      })
+      .catch(() => {
+        toast.error("Some hidden listing photos could not be refreshed. Please reopen your profile and retry.");
+      });
+  }, [listings.data, queryClient, rotateHiddenPhotos, user]);
 
   async function saveName() {
     if (!user) return;
@@ -161,7 +187,7 @@ function ProfilePage() {
     if (!user) return;
     if (!window.confirm(`Remove "${row.title}"? This frees the slot for this city and home type.`)) return;
     try {
-      await deleteListing(row.id, user.id);
+      await deleteListing(row.id);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["my-listings", user.id] }),
         queryClient.invalidateQueries({ queryKey: ["listings"] }),

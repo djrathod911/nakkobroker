@@ -155,6 +155,7 @@ function ListingDetailPage() {
 
 
   const voted = votedIds.includes(id);
+  const ownerHidden = Boolean(user && listing?.ownerId === user.id && listing.status !== "published");
 
   async function onVote() {
     if (!user) {
@@ -219,7 +220,7 @@ function ListingDetailPage() {
             </Link>
           </Button>
           <div className="flex items-center gap-2">
-            <Button
+            {!ownerHidden && <Button
               variant="secondary"
               className="glass rounded-2xl border-0"
               onClick={onVote}
@@ -227,7 +228,7 @@ function ListingDetailPage() {
               aria-label={`${voted ? "Remove your upvote from" : "Upvote"} this listing (${listing.votes} upvotes)`}
             >
               <ArrowBigUp className="size-4" /> {listing.votes}
-            </Button>
+            </Button>}
             <Button
               variant="secondary"
               size="icon"
@@ -239,6 +240,18 @@ function ListingDetailPage() {
             </Button>
           </div>
         </div>
+
+        {ownerHidden && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4" role="status">
+            <div>
+              <p className="text-sm font-semibold text-warning">This listing is hidden from tenants</p>
+              <p className="mt-1 text-xs text-muted-foreground">Your photos remain available to you while you edit or relist it.</p>
+            </div>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/profile">Manage listing</Link>
+            </Button>
+          </div>
+        )}
 
         <motion.header
           initial={{ opacity: 0, y: 10 }}
@@ -445,22 +458,22 @@ function ListingDetailPage() {
               )}
 
               {isShared(listing) && <AskOwnerButton listingId={listing.id} ownerId={listing.ownerId} tenantId={user?.id ?? ""} userId={user?.id} label="I’m Interested" />}
-              <ListingChat
+              {!ownerHidden && <ListingChat
                 listingId={listing.id}
                 ownerId={listing.ownerId}
                 userId={user?.id ?? null}
                 listingTitle={listing.title}
                 sharedAccommodation={isShared(listing)}
-              />
+              />}
 
-              <TourScheduler
+              {!ownerHidden && <TourScheduler
                 listingId={listing.id}
                 ownerId={listing.ownerId}
                 userId={user?.id ?? null}
                 listingTitle={listing.title}
-              />
+              />}
 
-              <div className="mt-4 border-t border-border pt-4">
+              {!ownerHidden && <div className="mt-4 border-t border-border pt-4">
                 <h3 className="text-sm font-semibold">Want to see it in person?</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Send a viewing request with your preferred time.
@@ -472,7 +485,7 @@ function ListingDetailPage() {
                   listingTitle={listing.title}
                 />
                 <SaveListingButton listingId={listing.id} variant="full" className="mt-3 w-full" />
-              </div>
+              </div>}
             </div>
           </div>
 
