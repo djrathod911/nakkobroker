@@ -33,6 +33,7 @@ import { Route as RentalsCityRouteImport } from './routes/rentals.$city'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedMessagesIndexRouteImport } from './routes/_authenticated/messages.index'
 import { Route as AuthenticatedMessagesIdRouteImport } from './routes/_authenticated/messages.$id'
+import { Route as ApiPublicListingLifecycleRouteImport } from './routes/api/public/listing-lifecycle'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -161,6 +162,12 @@ const AuthenticatedMessagesIdRoute = AuthenticatedMessagesIdRouteImport.update({
   path: '/messages/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicListingLifecycleRoute =
+  ApiPublicListingLifecycleRouteImport.update({
+    id: '/api/public/listing-lifecycle',
+    path: '/api/public/listing-lifecycle',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -201,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/rentals/$city': typeof RentalsCityRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
+  '/api/public/listing-lifecycle': typeof ApiPublicListingLifecycleRoute
   '/messages/': typeof AuthenticatedMessagesIndexRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -229,6 +237,7 @@ export interface FileRoutesByTo {
   '/rentals/$city': typeof RentalsCityRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
+  '/api/public/listing-lifecycle': typeof ApiPublicListingLifecycleRoute
   '/messages': typeof AuthenticatedMessagesIndexRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -259,6 +268,7 @@ export interface FileRoutesById {
   '/rentals/$city': typeof RentalsCityRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/messages/$id': typeof AuthenticatedMessagesIdRoute
+  '/api/public/listing-lifecycle': typeof ApiPublicListingLifecycleRoute
   '/_authenticated/messages/': typeof AuthenticatedMessagesIndexRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
     | '/rentals/$city'
     | '/.lovable/oauth/consent'
     | '/messages/$id'
+    | '/api/public/listing-lifecycle'
     | '/messages/'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -317,6 +328,7 @@ export interface FileRouteTypes {
     | '/rentals/$city'
     | '/.lovable/oauth/consent'
     | '/messages/$id'
+    | '/api/public/listing-lifecycle'
     | '/messages'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -346,6 +358,7 @@ export interface FileRouteTypes {
     | '/rentals/$city'
     | '/.lovable/oauth/consent'
     | '/_authenticated/messages/$id'
+    | '/api/public/listing-lifecycle'
     | '/_authenticated/messages/'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -367,6 +380,7 @@ export interface RootRouteChildren {
   ListingIdRoute: typeof ListingIdRoute
   RentalsCityRoute: typeof RentalsCityRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiPublicListingLifecycleRoute: typeof ApiPublicListingLifecycleRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -542,6 +556,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMessagesIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/listing-lifecycle': {
+      id: '/api/public/listing-lifecycle'
+      path: '/api/public/listing-lifecycle'
+      fullPath: '/api/public/listing-lifecycle'
+      preLoaderRoute: typeof ApiPublicListingLifecycleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -611,6 +632,7 @@ const rootRouteChildren: RootRouteChildren = {
   ListingIdRoute: ListingIdRoute,
   RentalsCityRoute: RentalsCityRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiPublicListingLifecycleRoute: ApiPublicListingLifecycleRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

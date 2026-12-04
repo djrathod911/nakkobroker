@@ -2,6 +2,11 @@
 - [x] Make rent reputation depend on a server-recorded payment submission date, not tenant-entered dates.
 - [x] Preserve database protection against direct changes to profile contribution points.
 - [x] Replace reusable photo links with authenticated image delivery that checks current listing visibility for every request.
+- [x] Rotate photo paths during owner unlisting, removal, and draft editing; keep hidden photos available to their owner.
+- [x] Show owners when a detail page is hidden and remove tenant booking actions from that view.
+- [x] Add path-rotation regression tests; full owner-flow testing is blocked because this account has no listings.
+- [x] Add an authenticated weekly callback that rotates photo paths for hidden listings.
+- [ ] Point the Monday lifecycle schedule to the callback after the new app version is published; keep the live schedule unchanged until then.
 
 # Optional phone verification launch
 - [x] Remove unavailable SMS actions, preserve email-code signup, and keep contact numbers honestly labelled.
