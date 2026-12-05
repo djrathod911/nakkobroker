@@ -4,7 +4,8 @@
 - [x] Replace reusable photo links with authenticated image delivery that checks current listing visibility for every request.
 - [x] Rotate photo paths during owner unlisting, removal, and draft editing; keep hidden photos available to their owner.
 - [x] Show owners when a detail page is hidden and remove tenant booking actions from that view.
-- [x] Add path-rotation regression tests; full owner-flow testing is blocked because this account has no listings.
+- [x] Add path-rotation regression tests and rotate the three existing hidden photo paths.
+- [ ] Verify the owner hide/edit round-trip with a real listing; this account has no listings, so no test record was created.
 - [x] Add an authenticated weekly callback that rotates photo paths for hidden listings.
 - [ ] Point the Monday lifecycle schedule to the callback after the new app version is published; keep the live schedule unchanged until then.
 

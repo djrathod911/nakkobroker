@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isValidListingPhotoPath } from "@/lib/listing-photo-access";
 import {
   createListingPhotoPathMap,
   mapListingPhotoPaths,
@@ -14,7 +15,7 @@ describe("listing photo link rotation", () => {
   it("creates a distinct owner-scoped replacement path", () => {
     const mapping = createListingPhotoPathMap(ownerId, [path], () => "c3333333-3333-4333-8333-333333333333");
 
-    expect(mapping[path]).toBe(`${ownerId}/revoked-c3333333-3333-4333-8333-333333333333-4f8d2a39-room.jpg`);
+    expect(mapping[path]).toBe(`${ownerId}/revoked-c3333333-3333-4333-8333-333333333333.jpg`);
   });
 
   it("rejects paths outside the listing owner's safe folder", () => {
@@ -31,7 +32,7 @@ describe("listing photo link rotation", () => {
     const mapping = createListingPhotoPathMap(ownerId, [path], () => "d4444444-4444-4444-8444-444444444444");
 
     expect(mapListingPhotoPaths([path, newPath], mapping)).toEqual([
-      `${ownerId}/revoked-d4444444-4444-4444-8444-444444444444-4f8d2a39-room.jpg`,
+      `${ownerId}/revoked-d4444444-4444-4444-8444-444444444444.jpg`,
       newPath,
     ]);
   });
@@ -39,6 +40,15 @@ describe("listing photo link rotation", () => {
   it("recognizes already-rotated paths so existing hidden photos are not churned", () => {
     expect(needsListingPhotoRotation(path)).toBe(true);
     expect(needsListingPhotoRotation(`${ownerId}/revoked-c3333333-room.jpg`)).toBe(false);
+  });
+
+  it("keeps replacement paths safe even for unusually long original filenames", () => {
+    const longPath = `${ownerId}/${"a".repeat(390)}.jpg`;
+    const mapping = createListingPhotoPathMap(ownerId, [longPath], () => "c3333333-3333-4333-8333-333333333333");
+    const replacement = mapping[longPath];
+
+    expect(replacement).toBeDefined();
+    expect(isValidListingPhotoPath(replacement ?? "")).toBe(true);
   });
 
   it("moves old links before persisting replacement paths", async () => {
@@ -55,8 +65,8 @@ describe("listing photo link rotation", () => {
       persisted = paths;
     }, () => "e5555555-5555-4555-8555-555555555555");
 
-    expect(calls).toEqual([[path, `${ownerId}/revoked-e5555555-5555-4555-8555-555555555555-4f8d2a39-room.jpg`]]);
-    expect(persisted).toEqual([`${ownerId}/revoked-e5555555-5555-4555-8555-555555555555-4f8d2a39-room.jpg`]);
+    expect(calls).toEqual([[path, `${ownerId}/revoked-e5555555-5555-4555-8555-555555555555.jpg`]]);
+    expect(persisted).toEqual([`${ownerId}/revoked-e5555555-5555-4555-8555-555555555555.jpg`]);
   });
 
   it("restores already-moved photos if a later move fails", async () => {
@@ -81,7 +91,7 @@ describe("listing photo link rotation", () => {
     expect(persistCalled).toBe(false);
     expect(calls).toHaveLength(3);
     expect(calls[2]).toEqual([
-      `${ownerId}/revoked-f6666666-6666-4666-8666-666666666666-4f8d2a39-room.jpg`,
+      `${ownerId}/revoked-f6666666-6666-4666-8666-666666666666.jpg`,
       path,
     ]);
   });

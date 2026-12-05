@@ -22,7 +22,9 @@ export function createListingPhotoPathMap(
     }
 
     const fileName = path.slice(ownerId.length + 1);
-    const nextPath = `${ownerId}/revoked-${createId()}-${fileName}`;
+    const extensionStart = fileName.lastIndexOf(".");
+    const extension = extensionStart >= 0 ? fileName.slice(extensionStart + 1, extensionStart + 13) : "";
+    const nextPath = `${ownerId}/revoked-${createId()}${extension ? `.${extension}` : ""}`;
     if (!isValidListingPhotoPath(nextPath)) {
       throw new Error("Could not create a safe replacement photo path");
     }
